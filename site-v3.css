@@ -17,13 +17,13 @@ h1,h2,h3,h4{line-height:1.23;letter-spacing:-.015em}
 h1,.hero h1{font-size:clamp(2.05rem,5vw,3.6rem)}
 h2{font-size:clamp(1.55rem,3vw,2.15rem)}
 h3{font-size:1.25rem}
-html:not([data-contrast=on]) .identity-line{background:#153b59;border-top:5px solid #a22f3b}
+html:not([data-contrast=on]) .identity-line{background:#2D6099;border-top:5px solid #B23844}
 html:not([data-contrast=on]) .site-header{border-color:#b9cad8}
 html:not([data-contrast=on]) .hero{background:linear-gradient(120deg,#eaf3fb,#fff 64%);border-bottom:1px solid #d3e1ed}
 html:not([data-contrast=on]) .hero-summary{color:#2d4d65}
-html:not([data-contrast=on]) .section-dark{background:#15354d;color:#f6f8fa}
+html:not([data-contrast=on]) .section-dark{background:#2D6099;color:#fff}
 html:not([data-contrast=on]) .site-header .section-nav .nav-action{color:#083c6b}
-html:not([data-contrast=on]) .button.primary{background:#0a5795;border-color:#0a5795;color:#fff}
+html:not([data-contrast=on]) .button.primary{background:#2D6099;border-color:#2D6099;color:#fff}
 html:not([data-contrast=on]) .button.primary:hover{background:#083c6b;border-color:#083c6b}
 :is(.join-card,.resource-card,.episode-card,.community-card,.privacy-panel,.event-panel){border-radius:.75rem}
 :is(.button,.menu-toggle,.utility-button){border-radius:.48rem}
