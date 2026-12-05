@@ -28,7 +28,10 @@ for (const file of forms) {
         assert((await h.boundingBox()).y<400,"ARAN name appears in first view");
         const menu=p.locator("#primary-nav");
         assert.equal(await menu.count(),1);
-        assert.equal(await p.locator('main #top a[href="#join"]').count(),1);
+        const primary=p.locator("main #top .actions a.primary");
+        assert.equal(await primary.count(),1);
+        assert.equal(new URL(await primary.getAttribute("href"),href).hash,"#join");
+        assert.equal(await primary.innerText(),fr(file)?"Joindre le RAAR":"Join ARAN");
         const recourse=p.locator("main a").filter({hasText:fr(file)?"Consulter 176 dossiers indexés":"Search 176 indexed records"}).first();
         assert((await recourse.getAttribute("href")).includes("/recourse/cases/"));
         assert.equal(await p.locator("main #resources a").count()>0,true);
