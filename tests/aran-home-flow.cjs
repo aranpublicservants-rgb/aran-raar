@@ -3,6 +3,11 @@ const fs = require("node:fs");
 const cp = require("node:child_process");
 const { chromium } = require("playwright");
 const forms = ["index.html","fr.html"];
+const departmentResources=['ee-cra','ee-nrc','ee-parks'];
+const excluded=new RegExp(departmentResources.join('|'),'i');
+const normalizeResources=text=>text.replace(new RegExp('<article(?=[^>]*data-resource-id="(?:'+departmentResources.join('|')+')")[^>]*>[\\s\\S]*?<\\/article>', 'g'),'');
+const catalog=text=>JSON.parse(text.match(/<script[^>]*id="resource-catalog"[^>]*>([\s\S]*?)<\/script>/)[1]);
+
 const fr = file => file === "fr.html";
 for (const file of forms) {
   const html=fs.readFileSync(file,"utf8");
@@ -12,10 +17,13 @@ for (const file of forms) {
   let prior=-1; for(const slot of slots){const pos=body.indexOf(slot); assert(pos>prior,file+" "+slot); prior=pos;}
   const order=(s)=>[...s.matchAll(/(?:href|src|id|action|name|data-resource-group)="[^"]*"/g)].map(a=>a[0]).sort();
   const baseline=process.env.ARAN_PRESERVE_BASE;
+  assert.doesNotMatch(html,excluded,file+" has no specialized employer cards or search entries");
   assert.doesNotMatch(html,/<section id="lessons"|id="lesson-form"|href="#lessons"|From experience to action|De l’expérience à l’action/i);
   assert.match(html,/<details class="withdraw" id="withdraw-contribution">/);
   if(baseline){
-    const original=cp.execFileSync("git",["show",baseline+":"+file],{encoding:"utf8"});
+    const prior=cp.execFileSync("git",["show",baseline+":"+file],{encoding:"utf8"});
+    assert.deepEqual(catalog(html),catalog(prior).filter(row=>!departmentResources.includes(row.id)),file+" keeps the exact other resource records");
+    const original=normalizeResources(prior);
     const removed=original.match(/<section id="lessons"[^>]*>[\s\S]*?<\/section>/)?.[0]||"";
     const relocatedForm=removed.match(/<form id="withdraw-form"[\s\S]*?<\/form>/)?.[0];
     if(relocatedForm)assert.ok(html.includes(relocatedForm),"Existing withdrawal form stays intact");
@@ -59,6 +67,26 @@ for (const file of forms) {
         const recourse=p.locator("main a").filter({hasText:fr(file)?"Consulter 176 dossiers indexés":"Search 176 indexed records"}).first();
         assert((await recourse.getAttribute("href")).includes("/recourse/cases/"));
         assert.equal(await p.locator("main #resources a").count()>0,true);
+        for(const term of (fr(file)?['Parcs Canada','Rapports du CNRC','Rapport de l’ARC']:['Parks Canada','NRC employment equity','CRA employment equity'])){
+          await p.locator('#resource-search').fill(term);
+          await p.waitForFunction(()=>document.querySelectorAll('#resources article.resource-card:not([hidden])').length===0);
+        }
+        await p.locator('#resource-search').fill(fr(file)?'Étude des taux de promotion':'promotion-rate study');
+        assert.equal(await p.locator('#resources article.resource-card:visible').count(),3);
+        await p.locator('#resource-search').fill('');
+        assert.equal(await p.locator('#resources article.resource-card:visible').count(),18);
+        await p.locator('[data-open-search]').click();
+        const quick=p.locator('#quick-search'), results=p.locator('#quick-results a');
+        for(const term of (fr(file)?['Parcs Canada','Rapports du CNRC','Rapport de l’ARC']:['Parks Canada','NRC employment equity','CRA employment equity'])){
+          await quick.fill(term);
+          assert.ok((await results.allTextContents()).every(text=>!/(Parks Canada|Parcs Canada|NRC employment equity|Rapports du CNRC|CRA employment equity|Rapport de l’ARC)/i.test(text)));
+          assert.ok((await results.evaluateAll(links=>links.map(a=>a.href))).every(href=>!/(cra-2024-2025|[?&]q=(NRC|CNRC|Parks|Parcs))/i.test(href)));
+        }
+        await quick.fill(fr(file)?'Étude des taux de promotion':'promotion-rate study');
+        assert.equal(await results.count(),3);
+        await p.locator('#search-dialog [data-close-dialog]').click();
+        await p.locator('#search-dialog').waitFor({state:'hidden'});
+
         for(const target of ["join","about","podcast","faq"]){
           await p.goto(href+"#"+target);
           assert.equal(await p.locator("#"+target).count(),1);
