@@ -44,9 +44,9 @@ Réponse :
 
 Vérification du consentement
 Les détails identificatoires et les renseignements protégés ont-ils été retirés?
-Acceptez-vous que la contribution paraisse dans le document de travail public et soit utilisée, sans attribution personnelle, dans un futur document du réseau?
+Acceptez-vous que la contribution soit utilisée, sans attribution personnelle, dans un futur document du réseau?
 
-Consentement à l’utilisation dans le document de travail public et le futur document : Oui / Non
+Consentement à l’utilisation dans le futur document : Oui / Non
 
 Envoi
-Utiliser le formulaire de leçons retenues du site. Pour un envoi par courriel, inclure votre décision sur le consentement et vérifier le message avant l’envoi. Une contribution reçue par courriel peut nécessiter un examen avant son ajout au document de travail.
+Envoyer la contribution par courriel à aranpublicservants@gmail.com. Inclure votre décision sur le consentement et vérifier le message avant l’envoi. Une contribution reçue par courriel peut nécessiter un examen avant son utilisation.

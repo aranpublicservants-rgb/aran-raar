@@ -18,16 +18,17 @@ for (const file of forms) {
   const order=(s)=>[...s.matchAll(/(?:href|src|id|action|name|data-resource-group)="[^"]*"/g)].map(a=>a[0]).sort();
   const baseline=process.env.ARAN_PRESERVE_BASE;
   assert.doesNotMatch(html,excluded,file+" has no specialized employer cards or search entries");
-  assert.doesNotMatch(html,/<section id="lessons"|id="lesson-form"|href="#lessons"|From experience to action|De l’expérience à l’action/i);
+  assert.doesNotMatch(html,/<section id="lessons"|id="lesson-form"|href="#lessons"|From experience to action|De l’expérience à l’action|working-draft|ESDC|EDSC|Read the working draft|Lire le document de travail/i);
   assert.match(html,/<details class="withdraw" id="withdraw-contribution">/);
   if(baseline){
     const prior=cp.execFileSync("git",["show",baseline+":"+file],{encoding:"utf8"});
-    assert.deepEqual(catalog(html),catalog(prior).filter(row=>!departmentResources.includes(row.id)),file+" keeps the exact other resource records");
+    const dropDept=row=>({...row,descriptionEn:row.descriptionEn?.replace(" and ESDC’s own workforce","")  ,descriptionFr:row.descriptionFr?.replace(" et de l’effectif ministériel d’EDSC","")});
+    assert.deepEqual(catalog(html),catalog(prior).filter(row=>!departmentResources.includes(row.id)).map(dropDept),file+" keeps the exact other resource records");
     const original=normalizeResources(prior);
     const removed=original.match(/<section id="lessons"[^>]*>[\s\S]*?<\/section>/)?.[0]||"";
     const relocatedForm=removed.match(/<form id="withdraw-form"[\s\S]*?<\/form>/)?.[0];
     if(relocatedForm)assert.ok(html.includes(relocatedForm),"Existing withdrawal form stays intact");
-    const normalize=text=>text.replace(/(shared\.js|app\.js|enhancements\.js)\?v=[^"]+/g,"$1").replace(/<a href="#lessons"(?=[\s>])[\s\S]*?<\/a>/g,"");
+    const normalize=text=>text.replace(/(shared\.js|app\.js|enhancements\.js)\?v=[^"]+/g,"$1").replace(/<a href="#lessons"(?=[\s>])[\s\S]*?<\/a>/g,"").replace(/<li><a href="working-draft(?:-fr)?\.html[^"]*">[^<]*<\/a><\/li>/g,"").replace(/ (?:and ESDC’s own workforce|et de l’effectif ministériel d’EDSC)\./g,".");
     const current=new Set(order(normalize(html)));
     for(const attr of order(normalize(original.replace(removed,""))))assert.ok(current.has(attr),file+" retains "+attr);
     for(const token of ["join","about","resources","podcast","volunteer","toolkit","updates","faq"]){
@@ -101,19 +102,14 @@ for (const file of forms) {
         await p.locator("#withdraw-form button").click();
         await p.locator("#withdraw-status").filter({hasText:fr(file)?/a été retirée/:/has been removed/}).waitFor();
         assert.equal(withdrawalRequested,1);
-        const draftLink=p.locator('main .first-visit a').filter({hasText:fr(file)?'Lire le document de travail':'Read the working draft'});
-        assert.equal(await draftLink.count(),1);
-        const draftURL=new URL(await draftLink.getAttribute("href"),href);
-        await p.route("**/api/lessons",route=>route.fulfill({json:{items:[]},headers:{"Access-Control-Allow-Origin":"*"}}));
-        await p.goto(draftURL.href);
-        assert.equal(await p.locator('a[href$="#lessons"]').count(),0);
-        const draftWithdrawal=p.locator('a[href$="#withdraw-contribution"]');
-        assert.equal(await draftWithdrawal.count(),1);
-        await draftWithdrawal.click();
-        await p.locator("#withdraw-form").waitFor();
-        assert.equal(await p.locator("#lesson-form").count(),0);
+        assert.equal(await p.locator('a[href*="working-draft"]').count(),0);
+        await p.goto(new URL(fr(file)?"working-draft-fr.html":"working-draft.html",href).href);
+        await p.waitForURL(u=>u.pathname.endsWith(fr(file)?"/fr.html":"/index.html"));
+        assert.equal(await p.locator("main h1").innerText(),fr(file)?"Réseau des ambassadeurs de l’antiracisme":"Anti-Racism Ambassadors Network");
+        await p.goto(new URL("working-draft.html?lang=fr",href).href);
+        await p.waitForURL(u=>u.pathname.endsWith("/fr.html"));
         assert.deepEqual(scriptErrors,[]);
-        console.log("ARAN removed submission section, retained draft and withdrawal",file,width);
+        console.log("ARAN removed submission section and draft, kept withdrawal and redirects",file,width);
         await p.close();
       }
     }
