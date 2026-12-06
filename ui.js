@@ -5,9 +5,8 @@ const RELEASE='20261107-5';
 function versionLink(n){const u=new URL(n.href,location.href);if(u.origin===location.origin&&u.pathname.endsWith('.html')){u.searchParams.set('v',RELEASE);n.href=u.href;}}
 // Redirect legacy language parameters to the corresponding complete-language URL.
 const requested=new URLSearchParams(location.search).get('lang');
-if(['en','fr'].includes(requested)&&requested!==lang){const target=new URL(page==='draft'?(requested==='fr'?'working-draft-fr.html':'working-draft.html'):(requested==='fr'?'fr.html':'index.html'),location.href);target.hash=location.hash;target.searchParams.set('v',RELEASE);location.replace(target.href);return;}
-const home=lang==='fr'?'fr.html':'index.html',draft=lang==='fr'?'working-draft-fr.html':'working-draft.html';
-$$('.draft-link').forEach(n=>n.href=draft);
+if(['en','fr'].includes(requested)&&requested!==lang){const target=new URL(requested==='fr'?'fr.html':'index.html',location.href);target.hash=location.hash;target.searchParams.set('v',RELEASE);location.replace(target.href);return;}
+const home=lang==='fr'?'fr.html':'index.html';
 $$('a[href]').forEach(versionLink);
 document.addEventListener('click',e=>{const link=e.target.closest('a[href]');if(link)versionLink(link);},{capture:true});
 const menu=$('#menu-toggle'),shell=$('.sticky-shell');
@@ -30,6 +29,6 @@ if(!stored&&hasEntries){$('#global-status').classList.remove('sr-only');$('#glob
 const target=new URL(link.href,location.href);target.hash=location.hash;location.assign(target.href);
 },{capture:true});
 // Keep all quick-search actions on the selected-language pages.
-$('#quick-results')?.addEventListener('click',e=>{const n=e.target.closest('a');if(!n)return;const u=new URL(n.href);if(u.origin===location.origin){if(u.pathname.endsWith('/index.html'))u.pathname=u.pathname.slice(0,-10)+home;if(u.pathname.endsWith('/working-draft.html'))u.pathname=u.pathname.slice(0,-18)+draft;u.searchParams.delete('lang');n.href=u.href;}},{capture:true});
+$('#quick-results')?.addEventListener('click',e=>{const n=e.target.closest('a');if(!n)return;const u=new URL(n.href);if(u.origin===location.origin){if(u.pathname.endsWith('/index.html'))u.pathname=u.pathname.slice(0,-10)+home;u.searchParams.delete('lang');n.href=u.href;}},{capture:true});
 $$('a[href="#submission-privacy"]').forEach(n=>n.addEventListener('click',()=>$('#submission-privacy')?.setAttribute('tabindex','-1')));
 })();
