@@ -8,7 +8,24 @@ const excluded=new RegExp(departmentResources.join('|'),'i');
 const normalizeResources=text=>text.replace(new RegExp('<article(?=[^>]*data-resource-id="(?:'+departmentResources.join('|')+')")[^>]*>[\\s\\S]*?<\\/article>', 'g'),'');
 const catalog=text=>JSON.parse(text.match(/<script[^>]*id="resource-catalog"[^>]*>([\s\S]*?)<\/script>/)[1]);
 
-const fr = file => file === "fr.html";
+const fr = file => /(?:^|-)fr\.html$/.test(file);
+const homeURL = file => 'https://aranpublicservants-rgb.github.io/GC-Equity-Equite-GC/?lang='+(fr(file)?'fr':'en');
+async function checkHomeLink(p,file){
+  const link=p.locator(".identity-inner > a[data-gce-public-guide]");
+  assert.equal(await p.locator("a[data-gce-public-guide]").count(),1);
+  assert.equal(await link.innerText(),fr(file)?"Retour à Équité-GC":"Back to GC Equity");
+  assert.equal(await link.getAttribute("href"),homeURL(file));
+  assert(await link.isVisible());
+  assert.equal(await link.evaluate(a=>a===a.parentElement.firstElementChild),true);
+  const placement=await link.evaluate(a=>{
+    const r=a.getBoundingClientRect(), c=a.parentElement.getBoundingClientRect(), utilities=a.parentElement.querySelector(".utility-actions").getBoundingClientRect();
+    return {left:r.left-c.left,top:r.top<=utilities.top+8,height:r.height};
+  });
+  assert(Math.abs(placement.left)<=2&&placement.top&&placement.height>=44,"The same-language link is in the top-left with a touch target");
+  await p.locator("body > a.skip").focus();
+  await p.keyboard.press("Tab");
+  assert.equal(await link.evaluate(a=>a===document.activeElement),true);
+}
 for (const file of forms) {
   const html=fs.readFileSync(file,"utf8");
   const body=html.slice(html.indexOf('<main id="main"'));
@@ -29,7 +46,11 @@ for (const file of forms) {
     if(relocatedForm)assert.ok(html.includes(relocatedForm),"Existing withdrawal form stays intact");
     const normalize=text=>text.replace(/(shared\.js|app\.js|enhancements\.js)\?v=[^"]+/g,"$1").replace(/<a href="#lessons"(?=[\s>])[\s\S]*?<\/a>/g,"");
     const current=new Set(order(normalize(html)));
-    for(const attr of order(normalize(original.replace(removed,""))))assert.ok(current.has(attr),file+" retains "+attr);
+    const allowedOldLink = 'href="'+homeURL(file)+'#gce-front-door"';
+    const authorizedReturnLink = '<a '+allowedOldLink+' data-gce-public-guide="1">';
+    assert.equal((prior.split(authorizedReturnLink).length-1),prior.includes(allowedOldLink)?1:0,file+" authorizes changing only the previous return link");
+    const comparable=normalize(original.replace(removed,"").replace(authorizedReturnLink,'<a href="'+homeURL(file)+'" data-gce-public-guide="1">'));
+    for(const attr of order(comparable))assert.ok(current.has(attr),file+" retains "+attr);
     for(const token of ["join","about","resources","podcast","volunteer","toolkit","updates","faq"]){
       const section=text=>text.match(new RegExp('<section id="'+token+'"[^>]*>[\\s\\S]*?<\\/section>'))?.[0];
       if(["join","about","resources","podcast","volunteer","updates"].includes(token))assert.equal(section(html),section(original),file+" unchanged "+token);
@@ -55,6 +76,7 @@ for (const file of forms) {
           return route.fulfill({json:{ok:true},headers:{"Access-Control-Allow-Origin":"*"}});
         });
         await p.goto(href,{waitUntil:"domcontentloaded"});
+        await checkHomeLink(p,file);
         const h=p.locator("main h1");
         assert.equal(await h.innerText(),fr(file)?"Réseau des ambassadeurs de l’antiracisme":"Anti-Racism Ambassadors Network");
         assert((await h.boundingBox()).y<400,"ARAN name appears in first view");
@@ -106,6 +128,7 @@ for (const file of forms) {
         const draftURL=new URL(await draftLink.getAttribute("href"),href);
         await p.route("**/api/lessons",route=>route.fulfill({json:{items:[]},headers:{"Access-Control-Allow-Origin":"*"}}));
         await p.goto(draftURL.href);
+        await checkHomeLink(p,draftURL.pathname.split("/").pop());
         assert.equal(await p.locator('a[href$="#lessons"]').count(),0);
         const draftWithdrawal=p.locator('a[href$="#withdraw-contribution"]');
         assert.equal(await draftWithdrawal.count(),1);
